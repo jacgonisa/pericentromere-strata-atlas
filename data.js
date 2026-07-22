@@ -1,0 +1,93 @@
+const NEWICK="((Chlorella_sorokiniana:827.49875000,Chlamydomonas_reinhardtii:827.49875000)'chlorophytes':164.31880000,((Anthoceros_agrestis:483.71844000,(Marchantia_polymorpha:479.80268000,Physcomitrium_patens:479.80268000)'moss_liverwort_pair':3.91576000)'bryophytes':0.00000000,(((Beta_vulgaris:118.05634000,(Solanum_lycopersicum:7.08005000,Solanum_tuberosum:7.08005000)'14':110.97629000)'13':7.06326000,((Brassica_rapa:20.58719000,(Arabidopsis_lyrata:6.19500000,Arabidopsis_thaliana:6.19500000)'25':14.39219000)'37':100.77645000,(Rosa_canina:87.62980000,Ziziphus_jujuba:87.62980000)'rosa_ziziphus':33.73384000)'36':3.75596000)'35':34.49316000,(((Oryza_sativa:7.01500000,Oryza_australiensis:7.01500000)'osativa_oaustraliensis':49.69550000,(Triticum_aestivum:32.98808000,Brachypodium_distachyon:32.98808000)'34':23.72242000)'43':2.41967000,Zea_mays:59.13017000)'33':100.48259000)'51':324.10568000)'land_plants':508.09911000);";
+const META={
+"Arabidopsis_thaliana": {
+"id": "athaliana",
+"label": "Arabidopsis thaliana",
+"type": "satellite"
+},
+"Arabidopsis_lyrata": {
+"id": "alyrata",
+"label": "Arabidopsis lyrata",
+"type": "satellite"
+},
+"Brassica_rapa": {
+"id": "brapa",
+"label": "Brassica rapa",
+"type": "satellite"
+},
+"Oryza_sativa": {
+"id": "osativa",
+"label": "Oryza sativa",
+"type": "satellite"
+},
+"Aristolochia_fimbriata": {
+"id": "afimbriata",
+"label": "Aristolochia fimbriata",
+"type": "other"
+},
+"Oryza_australiensis": {
+"id": "oaustraliensis",
+"label": "Oryza australiensis",
+"type": "transposon"
+},
+"Brachypodium_distachyon": {
+"id": "bdistachyon",
+"label": "Brachypodium distachyon",
+"type": "transposon"
+},
+"Zea_mays": {
+"id": "zmays",
+"label": "Zea mays",
+"type": "satellite"
+},
+"Triticum_aestivum": {
+"id": "taestivum",
+"label": "Triticum aestivum",
+"type": "collapsed"
+},
+"Solanum_lycopersicum": {
+"id": "slycopersicum",
+"label": "Solanum lycopersicum",
+"type": "transposon"
+},
+"Solanum_tuberosum": {
+"id": "stuberosum",
+"label": "Solanum tuberosum",
+"type": "transposon"
+},
+"Ziziphus_jujuba": {
+"id": "zjujuba",
+"label": "Ziziphus jujuba",
+"type": "transposon"
+},
+"Rosa_canina": {
+"id": "rcanina",
+"label": "Rosa canina",
+"type": "satellite"
+},
+"Chlamydomonas_reinhardtii": {
+"id": "creinhardtii",
+"label": "Chlamydomonas reinhardtii",
+"type": "naked"
+},
+"Chlorella_sorokiniana": {
+"id": "chlorella_sorokiniana",
+"label": "Chlorella sorokiniana",
+"type": "naked"
+},
+"Anthoceros_agrestis": {
+"id": "anthoceros_agrestis",
+"label": "Anthoceros agrestis",
+"type": "bryophyte"
+},
+"Physcomitrium_patens": {
+"id": "ppatens",
+"label": "Physcomitrium patens",
+"type": "bryophyte"
+},
+"Marchantia_polymorpha": {
+"id": "mpolymorpha",
+"label": "Marchantia polymorpha",
+"type": "bryophyte"
+}
+};
