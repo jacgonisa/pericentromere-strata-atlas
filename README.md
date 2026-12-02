@@ -17,9 +17,12 @@ strata across Viridiplantae.
     satellite arrays (red; none for TE-based cores) and the v1 interval (outline);
   - summary numbers: pericentromere share of the chromosome, wall contrast
     (Cohen's *d*), sizes, and v1–v2 agreement.
-- **Compass**: every species placed by wall contrast (naked → walled) and by the
-  satellite share of its centromere (TE → satellite core), as in Fig. 3B.
-  Click a point to open the species. Deep links: `#Arabidopsis_thaliana`, `#compass`.
+- **Compass** (same encoding as Fig. 3b): x = pericentromere breadth (median
+  fraction of each chromosome inside the v2 call), y = satellite share of the
+  centromere core, point size = wall contrast (Cohen's *d*), colour = clade. The
+  quadrant tints split at 0.25 / 0.25 are a visual guide, not a threshold.
+  *Luzula* (holocentric) has no single wall and is not placed. Click a point to
+  open the species. Deep links: `#Arabidopsis_thaliana`, `#compass`.
 
 ## Data and caveats
 

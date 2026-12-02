@@ -248,48 +248,78 @@ function show(sp){
   drawIdeogram(s);
 }
 
-// ---- compass ---------------------------------------------------------------
+// ---- compass (same encoding as Fig 3b) --------------------------------------
 function drawCompass(){
-  const pts = Object.entries(SPECIES).filter(([k,s])=>s.summary?.contrast_median!=null && s.core_satellite!=null);
-  const sym = {sat:"circle", te:"square", holo:"diamond"};
+  const el = document.getElementById("compassplot");
+  const pts = Object.entries(SPECIES).filter(([k,s])=>s.compass);
+  const ds = pts.map(([k,s])=>s.compass.d).filter(v=>v!=null);
+  const dmin = Math.min(...ds), dmax = Math.max(...ds);
+  const size = d => d==null ? 8 : 8 + 16*(d-dmin)/((dmax-dmin)||1);      // point size = Cohen's d
   const byClade = {};
-  for(const [k,s] of pts){ (byClade[s.clade] ||= []).push([k,s]); }
+  for(const [k,s] of pts) (byClade[s.clade] ||= []).push([k,s]);
   const traces = Object.entries(byClade).map(([c,arr])=>({
-    type:"scatter", mode:"markers", name:c,
-    x:arr.map(([k,s])=>s.summary.contrast_median), y:arr.map(([k,s])=>s.core_satellite),
-    customdata:arr.map(([k])=>k),
-    marker:{size:13, color:CLADES[c], symbol:arr.map(([k,s])=>sym[s.summary.mode.split(";")[0]]||"circle"),
-            line:{color:"#fff", width:1}},
-    hovertext:arr.map(([k,s])=>`<i>${s.label}</i><br>wall contrast d = ${num(s.summary.contrast_median)}`+
-      `<br>pericentromere ${pct(s.summary.peri_frac_median)} of chromosome`+
-      `<br>satellite at CEN end ${pct(s.core_satellite)}<br>${MODE[s.summary.mode.split(";")[0]]||""}`),
+    type:"scatter", mode:"markers", name:c, customdata:arr.map(([k])=>k),
+    x:arr.map(([k,s])=>s.compass.x), y:arr.map(([k,s])=>s.compass.y),
+    marker:{size:arr.map(([k,s])=>size(s.compass.d)), color:CLADES[c], opacity:.9, line:{color:"#fff", width:1}},
+    hovertext:arr.map(([k,s])=>`<i>${s.label}</i><br>pericentromere breadth ${pct(s.compass.x)} of chromosome`+
+      `<br>satellite share of centromere core ${pct(s.compass.y)}<br>wall contrast d = ${num(s.compass.d)}`),
     hoverinfo:"text"}));
-  // labels as annotations, staggered upwards when neighbours would overlap
-  const all = pts.map(([k,s])=>({s, x:s.summary.contrast_median, y:s.core_satellite})).sort((a,b)=>a.x-b.x);
-  const xs = all.map(p=>p.x), span = (Math.max(...xs)-Math.min(...xs)) || 1, placed=[];
-  const annotations = all.map(p=>{
-    let lvl=0;
-    while(placed.some(q=>q.lvl===lvl && Math.abs(q.x-p.x)<0.1*span && Math.abs(q.y-p.y)<0.08)) lvl++;
-    placed.push({x:p.x, y:p.y, lvl});
-    return {x:p.x, y:p.y, text:short(p.s.label), showarrow:true, arrowhead:0, ax:0, ay:-14-16*lvl,
-            arrowwidth:lvl?0.7:0.1, arrowcolor:lvl?"#9ca3af":"rgba(0,0,0,0)",
-            font:{size:11, color:CLADES[p.s.clade]}};
-  });
-  Plotly.newPlot("compassplot", traces, {
-    height:560, margin:{l:64,r:16,t:16,b:64}, hovermode:"closest", annotations,
-    xaxis:{title:{text:"wall contrast, Cohen's d (pericentromere vs arms)   naked → walled"}, zeroline:false},
-    yaxis:{title:{text: BUILD.core_metric==="cen_interval" ? "satellite share of the centromere   TE → satellite core"
-                                      : "satellite coverage at the CEN end   TE → satellite core"}, tickformat:".0%", range:[-0.06,1.08]},
-    legend:{orientation:"h", y:-0.16}, plot_bgcolor:"#fff", paper_bgcolor:"#fff"}, PCFG);
-  document.getElementById("compassplot").on("plotly_click", e=>go(e.points[0].customdata));
-  const missing = Object.entries(SPECIES).filter(([k,s])=>!pts.find(p=>p[0]===k)).map(([k,s])=>`<i>${s.label}</i>`);
+  // quadrant tints split at 0.25 / 0.25: a visual guide, not a threshold
+  const Q = [[-.03,.25,.25,1.02,"#f8ead5","naked, satellite core",.01,.985,"left"],
+             [.25,1,.25,1.02,"#e7f2e2","walled, satellite core",.99,.985,"right"],
+             [-.03,.25,-.05,.25,"#efe8f2","naked, TE core",.01,.235,"left"],
+             [.25,1,-.05,.25,"#ddf0ee","walled, TE core",.99,.235,"right"]];
+  const shapes = Q.map(q=>({type:"rect", xref:"x", yref:"y", x0:q[0], x1:q[1], y0:q[2], y1:q[3],
+                            fillcolor:q[4], line:{width:0}, layer:"below"}));
+  const annotations = Q.map(q=>({xref:"x", yref:"y", x:q[6], y:q[7], text:q[5], showarrow:false,
+                                 xanchor:q[8], yanchor:"top", font:{size:11, color:"#475569"}}));
+  // geometry of the square plot (1:1, as Fig 3b), for label placement in pixels
+  const w = el.clientWidth || 600, narrow = w < 560;
+  const H = Math.max(360, Math.min(680, 0.82*w)), M = {l:60, r:16, t:narrow?64:40, b:56};
+  const side = Math.min(H-M.t-M.b, w-M.l-M.r);
+  const X = x => (x+0.03)/1.03*side, Y = y => (1.02-y)/1.07*side, tw = t => 6.2*t.length+4;
+  // obstacles: every marker and the quadrant labels; labels try above/below at growing offsets
+  const boxes = pts.map(([k,s])=>{ const r=size(s.compass.d)/2+1, x=X(s.compass.x), y=Y(s.compass.y);
+                                   return [x-r, y-r, x+r, y+r]; });
+  for(const q of Q){ const x0 = q[8]==="left" ? X(q[6]) : X(q[6])-tw(q[5]); boxes.push([x0, Y(q[7]), x0+tw(q[5]), Y(q[7])+14]); }
+  const hit = b => b[1]<0 || b[3]>side || boxes.some(o=>b[0]<o[2] && b[2]>o[0] && b[1]<o[3] && b[3]>o[1]);
+  if(side >= 380) for(const [k,s] of [...pts].sort((a,b)=>b[1].compass.y-a[1].compass.y)){
+    const {x,y,d} = s.compass, r = size(d)/2, t = short(s.label), px = X(x), py = Y(y);
+    let ay = -(r+9), b = null;
+    for(let i=0; i<12; i++){
+      const off = (r+9+15*Math.floor(i/2)) * (i%2 ? 1 : -1), cy = py+off;
+      const c = [px-tw(t)/2, cy-7, px+tw(t)/2, cy+7];
+      if(!hit(c)){ ay = off; b = c; break; }
+    }
+    if(b) boxes.push(b);
+    const lead = Math.abs(ay) > r+9;
+    annotations.push({xref:"x", yref:"y", x, y, text:`<i>${t}</i>`, showarrow:true, arrowhead:0, ax:0, ay,
+      arrowwidth:lead?0.7:0.1, arrowcolor:lead?"#9ca3af":"rgba(0,0,0,0)", font:{size:11, color:CLADES[s.clade]}});
+  }
+  Plotly.newPlot(el, traces, {
+    height:H, margin:M, hovermode:"closest", shapes, annotations,
+    xaxis:{title:{text: narrow ? "pericentromere breadth" : "pericentromere breadth (median fraction of chromosome)"},
+           range:[-0.03,1], tickvals:[0,.25,.5,.75,1], zeroline:false, showgrid:false, showline:true,
+           linecolor:"#94a3b8", constrain:"domain", constraintoward:"left"},
+    yaxis:{title:{text: narrow ? "core satellite share" : "satellite share of centromere core"},
+           range:[-0.05,1.02], tickvals:[0,.25,.5,.75,1], zeroline:false, showgrid:false, showline:true,
+           linecolor:"#94a3b8", scaleanchor:"x", scaleratio:1, constrain:"domain"},
+    legend:{orientation:"h", x:0, y:1, yanchor:"bottom", itemsizing:"constant"},
+    plot_bgcolor:"#fff", paper_bgcolor:"#fff"}, PCFG);
+  el.on("plotly_click", e=>go(e.points[0].customdata));
+  const key = ds.length ? [dmin, (dmin+dmax)/2, dmax].map(d=>
+    `<svg width="${size(d)+4}" height="${size(d)+4}" style="vertical-align:middle"><circle cx="${size(d)/2+2}" cy="${size(d)/2+2}"
+       r="${size(d)/2}" fill="#94a3b8"/></svg> ${num(d,1)}`).join(" &nbsp; ") : "";
+  const missing = Object.entries(SPECIES).filter(([k,s])=>!s.compass && k!=="Luzula_sylvatica").map(([k,s])=>`<i>${s.label}</i>`);
   document.getElementById("compassnote").innerHTML =
-    `Circles: satellite cores; squares: TE-based cores. ` +
-    (BUILD.core_metric==="cen_interval"
-      ? `y is the share of each centromere interval covered by FasTAN tandem arrays &ge;10 kb (median over chromosomes), as in Fig. 3B. `
-      : `y is the raw satellite coverage over the last 5% of the TEL→CEN axis. `) +
-    `x is the median Cohen's d of the v2 pericentromere calls. Click a point to open the species.` +
-    (missing.length ? ` Not placed (no pericentromere contrast yet, or holocentric): ${missing.join(", ")}.` : "");
+    `Point size = wall contrast, Cohen's <i>d</i> of the v2 calls: ${key}<br>` +
+    `x: median fraction of each chromosome inside the v2 pericentromere. y: share of each centromere interval
+     covered by FasTAN tandem arrays &ge;10 kb (median over chromosomes). Same numbers as Fig. 3b.
+     The quadrant tints split at 0.25 / 0.25 are a visual guide, not a threshold.
+     Click or tap a point to open the species.<br>` +
+    `<i>Luzula sylvatica</i> is holocentric, with no single wall to measure: see its
+     <a href="#Luzula_sylvatica">array-centred view</a>.` +
+    (missing.length ? ` Not placed yet (no calls): ${missing.join(", ")}.` : "");
 }
 
 // ---- views + deep links ------------------------------------------------------
