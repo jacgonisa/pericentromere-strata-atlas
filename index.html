@@ -5,54 +5,105 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pericentromere Strata Atlas</title>
 <style>
-  :root{ --ink:#1a1a1a; --line:#e3e3e3; --muted:#666; }
+  :root{ --ink:#1a1a1a; --muted:#5b6472; --line:#e3e6ea; --bg:#ffffff; --soft:#f6f7f9; }
   *{ box-sizing:border-box; }
-  body{ margin:0; font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; color:var(--ink); }
-  header{ padding:1rem 1.4rem; border-bottom:1px solid var(--line); }
-  header h1{ margin:0; font-size:1.3rem; }
-  header p{ margin:.25rem 0 0; color:var(--muted); font-size:.9rem; }
-  .legend{ margin-top:.5rem; font-size:.8rem; }
-  .legend span{ margin-right:1rem; white-space:nowrap; }
-  .dot{ display:inline-block; width:.7em; height:.7em; border-radius:50%; margin-right:.3em; vertical-align:middle; }
-  main{ display:flex; flex-wrap:wrap; align-items:flex-start; }
-  #tree{ flex:0 0 420px; padding:.5rem; }
-  #panel{ flex:1 1 480px; padding:1rem 1.4rem; min-width:340px; }
-  #panel h2{ margin:.2rem 0; font-style:italic; font-size:1.15rem; }
-  #panel img{ max-width:100%; border:1px solid var(--line); border-radius:6px; margin-top:.6rem; }
-  .badge{ display:inline-block; font-size:.75rem; padding:.1em .6em; border-radius:10px; color:#fff; }
+  html,body{ margin:0; background:var(--bg); color:var(--ink); overflow-x:hidden; }
+  body{ font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; }
+  header{ padding:16px; border-bottom:1px solid var(--line); }
+  header h1{ margin:0; font-size:1.35rem; }
+  header p{ margin:.35rem 0 0; color:var(--muted); font-size:.9rem; max-width:70rem; }
+  details{ margin-top:.4rem; font-size:.85rem; color:var(--muted); max-width:70rem; }
+  details summary{ cursor:pointer; }
+  nav{ display:flex; gap:8px; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--soft); }
+  nav button{ font:inherit; font-size:.9rem; padding:.3rem .9rem; border:1px solid #cfd4da; border-radius:6px;
+    background:#fff; cursor:pointer; }
+  nav button[aria-pressed="true"]{ background:#1a1a1a; color:#fff; border-color:#1a1a1a; }
+  .view{ display:none; }
+  .view.on{ display:flex; flex-wrap:wrap; align-items:flex-start; }
+  #treewrap{ flex:0 1 400px; width:100%; max-width:440px; padding:8px 16px; }
+  #tree{ width:100%; height:auto; display:block; }
+  .offtree{ margin:.2rem 0 .6rem; font-size:.85rem; color:var(--muted); }
+  .chip{ font:inherit; font-size:.85rem; font-style:italic; padding:.15rem .7rem; border:1px solid #cfd4da;
+    border-radius:999px; background:#fff; cursor:pointer; }
+  #panel{ flex:1 1 520px; min-width:0; padding:8px 16px 24px; }
+  #panel h2{ margin:.4rem 0 .1rem; font-style:italic; font-size:1.2rem; }
+  .badge{ display:inline-block; font-size:.75rem; padding:.05em .6em; border-radius:10px; color:#fff;
+    margin-right:.4rem; vertical-align:middle; }
+  .meta{ color:var(--muted); font-size:.85rem; }
+  .stats{ display:flex; flex-wrap:wrap; gap:8px; margin:.6rem 0; }
+  .stat{ background:var(--soft); border:1px solid var(--line); border-radius:8px; padding:.35rem .7rem; min-width:7.5rem; }
+  .stat b{ display:block; font-size:1.05rem; }
+  .stat span{ font-size:.75rem; color:var(--muted); }
+  h3{ font-size:.95rem; margin:1rem 0 .2rem; }
+  .plot{ width:100%; }
+  .note{ font-size:.8rem; color:var(--muted); margin:.2rem 0 0; }
   .leaf text{ cursor:pointer; }
   .leaf text:hover{ text-decoration:underline; }
-  .link{ fill:none; stroke:#bbb; stroke-width:1; }
+  .leaf.sel text{ font-weight:700; }
+  .link{ fill:none; stroke-width:1.2; }
+  #compassview{ padding:8px 16px 24px; display:none; flex-direction:column; }
+  #compassview.on{ display:flex; }
+  @media (max-width:820px){ #treewrap{ flex-basis:100%; max-width:none; } }
 </style>
 </head>
 <body>
 <header>
   <h1>Pericentromere Strata Atlas</h1>
-  <p>Telomere→centromere chromatin strata across Viridiplantae. Click a species to see its
-     stacked composition landscape (gene / transposon / satellite).</p>
-  <div class="legend" id="legend"></div>
+  <p>Chromosomes are layered from telomere (TEL) to centromere (CEN): gene-rich arms, a
+     repeat-rich and heterochromatic pericentromere, and the CENH3-marked core. These layers
+     ("strata") vary across Viridiplantae: some centromeres sit inside a broad pericentromeric
+     wall, others are naked. Pick a species on the tree for its TEL&rarr;CEN profile and its
+     per-chromosome pericentromere calls, or open the compass to compare species.</p>
+  <details>
+    <summary>How the profiles and calls were made</summary>
+    <p>Profiles: every arm is oriented TEL&rarr;CEN, length-normalised to 100 bins and averaged
+       across arms; each track is scaled to its 99th percentile and lightly smoothed (7 bins).
+       Satellites are FasTAN tandem arrays; for satellite coverage below 8% the line is kept flat.
+       <i>Luzula sylvatica</i> is holocentric, so its profile is folded on each satellite array
+       (arm 1 Mb &rarr; array end &rarr; array core).</p>
+    <p>Pericentromere calls: pericentromere mapper by Piotr Wlodzimierz (v2; v1 shown as outline).
+       Windows are scored from LTR, tandem-repeat and gene coverage; the pericentromere is the single
+       interval around the centromeric core that best separates high- from low-scoring windows
+       (Otsu), and Cohen's <i>d</i> measures how sharply it stands out from the arms.
+       Inputs are approximations: where no classified TE annotation exists for the assembly, the
+       soft-masked fraction minus tandem arrays stands in for LTRs; gene spans stand in for CDS;
+       centromeric satellite arrays are the species' dominant monomer band, arrays &ge;10 kb
+       (&ge;1 kb for <i>Luzula</i>).</p>
+  </details>
 </header>
+<nav>
+  <button id="b-species" aria-pressed="true">Species</button>
+  <button id="b-compass" aria-pressed="false">Compass</button>
+</nav>
 <main>
-  <svg id="tree"></svg>
-  <div id="panel"></div>
+  <section id="speciesview" class="view on">
+    <div id="treewrap">
+      <svg id="tree" role="img" aria-label="Time tree of the species"></svg>
+      <div class="offtree">Off the tree: <button class="chip" data-sp="Luzula_sylvatica">Luzula sylvatica (holocentric)</button></div>
+    </div>
+    <div id="panel"></div>
+  </section>
+  <section id="compassview">
+    <div id="compassplot" class="plot"></div>
+    <p class="note" id="compassnote"></p>
+  </section>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 <script src="data.js"></script>
 <script>
-const TYPE = {
-  satellite:{c:"#ff006e", t:"satellite-based"},
-  transposon:{c:"#3a86ff", t:"transposon-based"},
-  naked:{c:"#8d99ae", t:"naked / satellite-free"},
-  bryophyte:{c:"#06d6a0", t:"bryophyte"},
-  collapsed:{c:"#ffb703", t:"non-T2T (collapsed)"},
-  other:{c:"#808080", t:"other"}
-};
-// legend
-document.getElementById("legend").innerHTML = Object.values(TYPE)
-  .map(v=>`<span><span class="dot" style="background:${v.c}"></span>${v.t}</span>`).join("");
+const COL = {Gene:"#1b9e77", Transposon:"#377eb8", Satellite:"#e41a1c",
+             CENH3:"#000000", H3K9me2:"#d95f02", mCG:"#8c510a"};
+const GREYS = ["#6b7280","#9ca3af","#4b5563","#b6bcc6","#374151"];
+const GROUP = {genomic:"Genomic annotation", epi:"Epigenomic annotation"};
+const MODE = {sat:"satellite core", te:"TE-based core (core = score peak)", holo:"holocentric arrays"};
+const PCFG = {responsive:true, displayModeBar:false};   // drag = zoom, double-click = reset
+const short = l => l.replace(/^(\w)\w+ /, "$1. ");
+const pct = v => v==null ? "–" : (100*v).toFixed(v<0.1?1:0)+"%";
+const num = (v,d=2) => v==null ? "–" : (+v).toFixed(d);
 
-// minimal newick parser (from the DToL atlas)
+// ---- tree ----------------------------------------------------------------
 function parseNewick(s){ let p=0; s=s.trim();
   const ws=()=>{while(p<s.length&&s[p]<=' ')p++;};
   const peek=()=>{ws();return p<s.length?s[p]:null;};
@@ -64,39 +115,204 @@ function parseNewick(s){ let p=0; s=s.trim();
     n.name=tok(); if(eat(':'))n.length=num(); return n;}
   const r=node(); eat(';'); return r;
 }
-
-const root = d3.hierarchy(parseNewick(NEWICK), d=>d.children);
+const root = d3.hierarchy(parseNewick(NEWICK), d=>d.children.length?d.children:null);
 const leaves = root.leaves();
-const W=400, H=Math.max(360, leaves.length*26), M={t:12,r:170,b:12,l:12};
-d3.cluster().size([H-M.t-M.b, W-M.l-M.r])(root);   // dendrogram
-
-const svg = d3.select("#tree").attr("width", W).attr("height", H)
+const W=420, H=leaves.length*24+16, M={t:8,r:178,b:8,l:8};
+d3.cluster().size([H-M.t-M.b, W-M.l-M.r])(root);
+const svg = d3.select("#tree").attr("viewBox",`0 0 ${W} ${H}`)
   .append("g").attr("transform",`translate(${M.l},${M.t})`);
+const cladeOf = n => { const c=[...new Set(n.leaves().map(l=>SPECIES[l.data.name]?.clade))];
+  return c.length===1 && c[0] ? CLADES[c[0]] : "#94a3b8"; };
 svg.selectAll(".link").data(root.links()).join("path").attr("class","link")
+  .attr("stroke", d=>cladeOf(d.target))
   .attr("d", d=>`M${d.source.y},${d.source.x} V${d.target.x} H${d.target.y}`);
-
 const leaf = svg.selectAll(".leaf").data(leaves).join("g").attr("class","leaf")
   .attr("transform", d=>`translate(${d.y},${d.x})`);
-leaf.append("circle").attr("r",4)
-  .attr("fill", d=> (META[d.data.name]?TYPE[META[d.data.name].type].c:"#ccc"));
-leaf.append("text").attr("dx",8).attr("dy","0.32em").attr("font-size",12)
-  .attr("font-style","italic")
-  .text(d=> (META[d.data.name]?META[d.data.name].label:d.data.name.replace(/_/g," ")))
-  .on("click", (e,d)=> META[d.data.name] && show(d.data.name));
+leaf.append("circle").attr("r",4.5)
+  .attr("fill", d=>{const s=SPECIES[d.data.name]; return s && s.chroms.length ? CLADES[s.clade] : "#fff";})
+  .attr("stroke", d=>CLADES[SPECIES[d.data.name]?.clade] || "#999").attr("stroke-width",1.5);
+leaf.append("text").attr("dx",9).attr("dy","0.32em").attr("font-size",13).attr("font-style","italic")
+  .text(d=>SPECIES[d.data.name]?.label || d.data.name.replace(/_/g," "))
+  .on("click", (e,d)=>go(d.data.name));
+leaf.append("title").text(d=>SPECIES[d.data.name]?.chroms.length ? "click: profile + pericentromere calls"
+                                                                    : "click: profile (no pericentromere calls yet)");
+document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>go(b.dataset.sp)));
 
-function show(leafname){
-  const m = META[leafname], ty = TYPE[m.type];
-  d3.selectAll(".leaf circle").attr("stroke","none");
-  d3.selectAll(".leaf").filter(d=>d.data.name===leafname).select("circle")
-    .attr("stroke","#111").attr("stroke-width",2);
-  document.getElementById("panel").innerHTML =
-    `<h2>${m.label}</h2>
-     <span class="badge" style="background:${ty.c}">${ty.t}</span>
-     <img src="figs/${m.id}.svg" alt="${m.label} strata landscape">
-     <p style="color:#666;font-size:.85rem">Stacked "fraction of bin covered": gene (grey) →
-        transposon (red) → satellite (purple), telomere (left) to centromere (right).</p>`;
+// ---- species panel ---------------------------------------------------------
+function profileTraces(s){
+  const traces=[], seen={genomic:false, epi:false}; let g=0;
+  const order = Object.keys(s.profile).sort((a,b)=>{
+    const ia=Object.keys(FEATURES).indexOf(a), ib=Object.keys(FEATURES).indexOf(b);
+    return (ia<0?99:ia)-(ib<0?99:ib); });
+  for(const f of order){
+    const p=s.profile[f], [name,grp] = FEATURES[f] || [f, (/^m?C|^H\d|^H2/.test(f) ? "epi" : "genomic")];
+    const shown = SHOWN.includes(name);
+    traces.push({x:p.x, y:p.y, customdata:p.raw, name, type:"scatter", mode:"lines",
+      line:{color: COL[name] || GREYS[g++ % GREYS.length], width: shown?2:1.5, dash: shown?"solid":"dot"},
+      visible: shown ? true : "legendonly", legendgroup:grp,
+      legendgrouptitle: seen[grp] ? undefined : {text:GROUP[grp]},
+      hovertemplate:`${name}: %{y:.2f} <span style="color:#888">(raw %{customdata})</span><extra></extra>`});
+    seen[grp]=true;
+  }
+  // genomic group first in the legend
+  return traces.sort((a,b)=>(a.legendgroup==="epi")-(b.legendgroup==="epi"));
 }
-show(leaves.find(d=>META[d.data.name]).data.name);   // default: first with data
+
+function drawProfile(s){
+  const ax = s.axis, tv = ax.length===3 ? [0,.5,1] : [0,1], f = s.fold;
+  const shapes = f ? [
+    {type:"rect", xref:"x", yref:"paper", x0:f.med, x1:1.01, y0:0, y1:1, fillcolor:"rgba(55,126,184,.07)", line:{width:0}, layer:"below"},
+    {type:"rect", xref:"x", yref:"paper", x0:f.q1, x1:f.q3, y0:.985, y1:1, fillcolor:"rgba(55,126,184,.45)", line:{width:0}},
+    {type:"line", xref:"x", yref:"paper", x0:f.med, x1:f.med, y0:0, y1:1, line:{color:"#377eb8", width:1, dash:"dash"}}] : [];
+  const annotations = f ? [{xref:"x", yref:"paper", x:f.med, y:1, yanchor:"bottom", xanchor:f.med>.7?"right":"left",
+    showarrow:false, font:{size:11, color:"#377eb8"},
+    text:`pericentromere starts (v2, median${f.q1!=null?`; IQR ${f.q1.toFixed(2)}–${f.q3.toFixed(2)}`:""})`}] : [];
+  Plotly.newPlot("profile", profileTraces(s), {
+    shapes, annotations,
+    height:340, margin:{l:46,r:28,t:f?26:10,b:46}, hovermode:"x unified",
+    xaxis:{range:[-0.01,1.01], tickvals:tv, ticktext:ax, zeroline:false, showgrid:false},
+    yaxis:{range:[-0.02,1.04], title:{text:"relative (99th pct)"}, tickvals:[0,.5,1]},
+    legend:{orientation:"h", y:-0.22, groupclick:"toggleitem", font:{size:12}},
+    plot_bgcolor:"#fff", paper_bgcolor:"#fff"}, PCFG);
+}
+
+function drawIdeogram(s){
+  const ch = s.chroms; if(!ch.length) return;
+  const Mb = v=>v/1e6, y=[], body={x:[],base:[],y:[],text:[]};
+  const p2={x:[],base:[],y:[],text:[]}, cen={x:[],base:[],y:[],text:[]}, p1={x:[],base:[],y:[],text:[]};
+  for(const c of ch){
+    y.push(c.name);
+    body.x.push(Mb(c.size)); body.base.push(0); body.y.push(c.name);
+    body.text.push(`${c.name}: ${Mb(c.size).toFixed(1)} Mb`);
+    const v2=c.v2||{}, v1=c.v1||{};
+    for(const [a,b] of v2.peri||[]){ p2.x.push(Mb(b-a)); p2.base.push(Mb(a)); p2.y.push(c.name);
+      p2.text.push(`v2 pericentromere ${Mb(a).toFixed(2)}–${Mb(b).toFixed(2)} Mb`+
+        (v2.frac!=null?` · ${pct(v2.frac)} of chromosome`:"")+(v2.d!=null?` · d = ${num(v2.d)}`:"")); }
+    for(const [a,b] of v2.cen||[]){ cen.x.push(Mb(b-a)); cen.base.push(Mb(a)); cen.y.push(c.name);
+      cen.text.push(`centromeric arrays ${Mb(a).toFixed(2)}–${Mb(b).toFixed(2)} Mb`); }
+    for(const [a,b] of v1.peri||[]){ p1.x.push(Mb(b-a)); p1.base.push(Mb(a)); p1.y.push(c.name);
+      p1.text.push(`v1 pericentromere ${Mb(a).toFixed(2)}–${Mb(b).toFixed(2)} Mb`+
+        (v1.frac!=null?` · ${pct(v1.frac)}`:"")); }
+  }
+  const bar=(d,name,o)=>Object.assign({type:"bar", orientation:"h", x:d.x, base:d.base, y:d.y, name,
+    hovertext:d.text, hoverinfo:"text"}, o);
+  const traces=[
+    bar(body,"chromosome",{marker:{color:"#e5e7eb"}, width:.46, showlegend:false}),
+    bar(p2,"pericentromere (v2)",{marker:{color:"rgba(55,126,184,.55)"}, width:.46}),
+    bar(cen,"centromeric arrays",{marker:{color:"#e41a1c"}, width:.46}),
+    bar(p1,"pericentromere (v1)",{marker:{color:"rgba(0,0,0,0)", line:{color:"#222", width:1.3}}, width:.74})];
+  Plotly.newPlot("ideo", traces.filter(t=>t.x.length), {
+    barmode:"overlay", height:70+22*ch.length, margin:{l:90,r:10,t:6,b:40},
+    xaxis:{title:{text:"position (Mb)"}, zeroline:false},
+    yaxis:{type:"category", categoryorder:"array", categoryarray:[...y].reverse(), automargin:true, tickfont:{size:11}},
+    legend:{orientation:"h", y:1.02, yanchor:"bottom", font:{size:12}},
+    plot_bgcolor:"#fff", paper_bgcolor:"#fff"}, PCFG);
+}
+
+function stats(s){
+  const m=s.summary; if(!m) return `<p class="note">No pericentromere calls for this species yet.</p>`;
+  const box=(v,l)=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+  const iqr = m.peri_frac_q1!=null ? ` <span style="font-weight:400;font-size:.8rem">(IQR ${pct(m.peri_frac_q1)}–${pct(m.peri_frac_q3)})</span>` : "";
+  return `<div class="stats">
+    ${box(pct(m.peri_frac_median)+iqr,"pericentromere, share of chromosome (v2 median)")}
+    ${box(num(m.contrast_median),"wall contrast, Cohen's d")}
+    ${box(m.peri_Mb_median!=null?num(m.peri_Mb_median,1)+" Mb":"–","pericentromere size (median)")}
+    ${box(m.cen_Mb_median!=null?num(m.cen_Mb_median,2)+" Mb":"–","centromeric arrays span (median)")}
+    ${box(pct(m.peri_frac_v1_median),"v1 pericentromere share")}
+    ${box(num(m.v1_v2_jaccard_median),"v1–v2 overlap (Jaccard)")}
+  </div>`;
+}
+
+let lastSp = "Arabidopsis_thaliana";
+function show(sp){
+  const s = SPECIES[sp]; if(!s) return;
+  lastSp = sp;
+  d3.selectAll(".leaf").classed("sel", d=>d.data.name===sp);
+  const mode = s.summary?.mode ? s.summary.mode.split(";").map(m=>MODE[m]||m).join(" / ") : null;
+  const meta = [mode && "mode: "+mode,
+    s.summary && `${s.summary.n_called}/${s.summary.n_chr} chromosomes called`,
+    s.luzula && `${s.luzula.n_arrays} Lusy arrays, mean half-width ${s.luzula.half_width_Mb} Mb`].filter(Boolean).join(" · ");
+  document.getElementById("panel").innerHTML = `
+    <h2>${s.label}</h2>
+    <div class="meta"><span class="badge" style="background:${CLADES[s.clade]}">${s.clade}</span>
+      ${meta}</div>
+    ${s.te_source ? `<div class="meta">TE input: ${s.te_source}${s.notes && s.notes!=="nan" ? " · "+s.notes : ""}</div>` : ""}
+    ${stats(s)}
+    <h3>${s.axis.length===3 ? "Array-centred profile (holocentric)" : "Telomere → centromere profile"}</h3>
+    <div id="profile" class="plot"></div>
+    <p class="note">Click legend entries to toggle tracks (dotted grey = extra marks, hidden by default); drag to zoom, double-click to reset.</p>
+    ${s.chroms.length ? `<h3>Pericentromere calls per chromosome</h3><div id="ideo" class="plot"></div>
+      <p class="note">Blue: v2 pericentromere; red: centromeric satellite arrays (none drawn for TE-based cores,
+      where the core is the window-score peak); black outline: v1 pericentromere.</p>` : ""}`;
+  if(s.profile) drawProfile(s);
+  drawIdeogram(s);
+}
+
+// ---- compass ---------------------------------------------------------------
+function drawCompass(){
+  const pts = Object.entries(SPECIES).filter(([k,s])=>s.summary?.contrast_median!=null && s.core_satellite!=null);
+  const sym = {sat:"circle", te:"square", holo:"diamond"};
+  const byClade = {};
+  for(const [k,s] of pts){ (byClade[s.clade] ||= []).push([k,s]); }
+  const traces = Object.entries(byClade).map(([c,arr])=>({
+    type:"scatter", mode:"markers", name:c,
+    x:arr.map(([k,s])=>s.summary.contrast_median), y:arr.map(([k,s])=>s.core_satellite),
+    customdata:arr.map(([k])=>k),
+    marker:{size:13, color:CLADES[c], symbol:arr.map(([k,s])=>sym[s.summary.mode.split(";")[0]]||"circle"),
+            line:{color:"#fff", width:1}},
+    hovertext:arr.map(([k,s])=>`<i>${s.label}</i><br>wall contrast d = ${num(s.summary.contrast_median)}`+
+      `<br>pericentromere ${pct(s.summary.peri_frac_median)} of chromosome`+
+      `<br>satellite at CEN end ${pct(s.core_satellite)}<br>${MODE[s.summary.mode.split(";")[0]]||""}`),
+    hoverinfo:"text"}));
+  // labels as annotations, staggered upwards when neighbours would overlap
+  const all = pts.map(([k,s])=>({s, x:s.summary.contrast_median, y:s.core_satellite})).sort((a,b)=>a.x-b.x);
+  const xs = all.map(p=>p.x), span = (Math.max(...xs)-Math.min(...xs)) || 1, placed=[];
+  const annotations = all.map(p=>{
+    let lvl=0;
+    while(placed.some(q=>q.lvl===lvl && Math.abs(q.x-p.x)<0.1*span && Math.abs(q.y-p.y)<0.08)) lvl++;
+    placed.push({x:p.x, y:p.y, lvl});
+    return {x:p.x, y:p.y, text:short(p.s.label), showarrow:true, arrowhead:0, ax:0, ay:-14-16*lvl,
+            arrowwidth:lvl?0.7:0.1, arrowcolor:lvl?"#9ca3af":"rgba(0,0,0,0)",
+            font:{size:11, color:CLADES[p.s.clade]}};
+  });
+  Plotly.newPlot("compassplot", traces, {
+    height:560, margin:{l:64,r:16,t:16,b:64}, hovermode:"closest", annotations,
+    xaxis:{title:{text:"wall contrast, Cohen's d (pericentromere vs arms)   naked → walled"}, zeroline:false},
+    yaxis:{title:{text: BUILD.core_metric==="cen_interval" ? "satellite share of the centromere   TE → satellite core"
+                                      : "satellite coverage at the CEN end   TE → satellite core"}, tickformat:".0%", range:[-0.06,1.08]},
+    legend:{orientation:"h", y:-0.16}, plot_bgcolor:"#fff", paper_bgcolor:"#fff"}, PCFG);
+  document.getElementById("compassplot").on("plotly_click", e=>go(e.points[0].customdata));
+  const missing = Object.entries(SPECIES).filter(([k,s])=>!pts.find(p=>p[0]===k)).map(([k,s])=>`<i>${s.label}</i>`);
+  document.getElementById("compassnote").innerHTML =
+    `Circles: satellite cores; squares: TE-based cores. ` +
+    (BUILD.core_metric==="cen_interval"
+      ? `y is the share of each centromere interval covered by FasTAN tandem arrays &ge;10 kb (median over chromosomes), as in Fig. 3B. `
+      : `y is the raw satellite coverage over the last 5% of the TEL→CEN axis. `) +
+    `x is the median Cohen's d of the v2 pericentromere calls. Click a point to open the species.` +
+    (missing.length ? ` Not placed (no pericentromere contrast yet, or holocentric): ${missing.join(", ")}.` : "");
+}
+
+// ---- views + deep links ------------------------------------------------------
+let compassDrawn=false;
+function setView(v){
+  const sp = v==="species";
+  document.getElementById("speciesview").classList.toggle("on", sp);
+  document.getElementById("compassview").classList.toggle("on", !sp);
+  document.getElementById("b-species").setAttribute("aria-pressed", sp);
+  document.getElementById("b-compass").setAttribute("aria-pressed", !sp);
+  if(!sp && !compassDrawn){ drawCompass(); compassDrawn=true; }
+}
+function go(target){ location.hash = target; }
+function route(){
+  const h = decodeURIComponent(location.hash.slice(1));
+  if(h==="compass"){ setView("compass"); return; }
+  setView("species");
+  show(SPECIES[h] ? h : "Arabidopsis_thaliana");
+}
+document.getElementById("b-species").onclick = ()=>go(lastSp);
+document.getElementById("b-compass").onclick = ()=>go("compass");
+window.addEventListener("hashchange", route);
+route();
 </script>
 </body>
 </html>
