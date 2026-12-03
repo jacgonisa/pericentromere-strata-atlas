@@ -32,8 +32,11 @@ approximations:
 - where an assembly has no classified TE annotation, the soft-masked fraction
   minus tandem arrays stands in for LTRs;
 - gene spans stand in for CDS;
-- satellites are FasTAN tandem arrays, and the centromeric satellite is each
-  species' dominant monomer band, using arrays ≥10 kb (≥1 kb for *Luzula*).
+- tandem arrays are from TRASH 2.7.2 (FasTAN for *Triticum aestivum*), and the
+  centromeric satellite is each species' dominant monomer band, using arrays
+  ≥10 kb (≥1 kb for *Luzula*);
+- the satellite lines of the profiles and the core satellite share of the
+  compass still use FasTAN arrays.
 
 `data.js` is generated; don't edit it by hand. Rebuild it from the analysis
 repository with `python3 scripts/build_atlas.py` (reads `tracks/*.tsv`,

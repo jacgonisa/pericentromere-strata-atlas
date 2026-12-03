@@ -58,13 +58,14 @@
     <summary>How the profiles and calls were made</summary>
     <p>Profiles: every arm is oriented TEL&rarr;CEN, length-normalised to 100 bins and averaged
        across arms; each track is scaled to its 99th percentile and lightly smoothed (7 bins).
-       Satellites are FasTAN tandem arrays; for satellite coverage below 8% the line is kept flat.
+       Satellite lines are FasTAN tandem arrays; for satellite coverage below 8% the line is kept flat.
        <i>Luzula sylvatica</i> is holocentric, so its profile is folded on each satellite array
        (arm 1 Mb &rarr; array end &rarr; array core).</p>
     <p>Pericentromere calls: pericentromere mapper by Piotr Wlodzimierz (v2; v1 shown as outline).
        Windows are scored from LTR, tandem-repeat and gene coverage; the pericentromere is the single
        interval around the centromeric core that best separates high- from low-scoring windows
        (Otsu), and Cohen's <i>d</i> measures how sharply it stands out from the arms.
+       Tandem arrays are from TRASH 2.7.2 (FasTAN for <i>Triticum aestivum</i>).
        Inputs are approximations: where no classified TE annotation exists for the assembly, the
        soft-masked fraction minus tandem arrays stands in for LTRs; gene spans stand in for CDS;
        centromeric satellite arrays are the species' dominant monomer band, arrays &ge;10 kb
